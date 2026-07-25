@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>动物园简笔画教室</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:linear-gradient(135deg,#FFF9F0 0%,#FFF3E0 100%);user-select:none;-webkit-user-select:none;position:fixed;width:100%}
+
+/* ===== APP LAYOUT ===== */
+#app{display:flex;flex-direction:column;height:100vh}
+/* ===== SAVE OVERLAY ===== */
+#save-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center}
+#save-overlay.show{display:flex}
+#save-overlay img{max-width:85%;max-height:75%;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+#save-overlay .tip{color:#fff;font-size:15px;margin-top:16px;font-weight:700}
+#save-overlay .close-btn{margin-top:16px;padding:10px 30px;background:#FF9800;color:#fff;border:none;border-radius:22px;font-size:16px;font-weight:700;cursor:pointer}
+
+/* ===== HEADER ===== */
+header{background:linear-gradient(135deg,#FFB74D,#FF9800);padding:8px 0 6px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.1);flex-shrink:0;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+header h1{color:#fff;font-size:18px;text-shadow:1px 1px 3px rgba(0,0,0,.2);letter-spacing:1px}
+
+/* ===== ANIMAL SELECTOR ===== */
+#animal-selector{display:flex;gap:5px;padding:6px 8px;overflow-x:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.05);flex-shrink:0;-webkit-overflow-scrolling:touch}
+#animal-selector::-webkit-scrollbar{display:none}
+.animal-btn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 8px;border:2.5px solid transparent;border-radius:12px;background:#F5F5F5;cursor:pointer;transition:all .2s;flex-shrink:0;min-width:50px}
+.animal-btn:active{transform:scale(.93)}
+.animal-btn.active{border-color:#FF9800;background:#FFF3E0;box-shadow:0 2px 8px rgba(255,152,0,.2)}
+.animal-btn .emoji{font-size:24px;line-height:1}
+.animal-btn .name{font-size:11px;color:#666;font-weight:700}
+.animal-btn.active .name{color:#E65100}
+
+/* ===== COMPACT TUTORIAL ===== */
+#tutorial-section{flex-shrink:0;background:#fff;padding:6px 8px 8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+#tutorial-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+#current-animal-name{font-size:15px;color:#333;display:flex;align-items:center;gap:3px;font-weight:700}
+#demo-btn{padding:5px 14px;background:#FF9800;color:#fff;border:none;border-radius:16px;font-size:13px;cursor:pointer;font-weight:700;transition:all .2s;flex-shrink:0}
+#demo-btn:active{transform:scale(.93)}
+#demo-btn:disabled{background:#CCC}
+#steps-row{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+#steps-row::-webkit-scrollbar{display:none}
+.step-card{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;width:68px;padding:4px;border-radius:10px;background:#FAFAFA;transition:all .3s;border:2px solid transparent}
+.step-card.highlight{background:#FFF8E1;border-color:#FFB74D;box-shadow:0 2px 8px rgba(255,152,0,.2);transform:scale(1.05)}
+.step-number{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#FFB74D,#FF9800);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.step-svg-wrapper{background:#fff;border-radius:8px;padding:1px;border:1px solid #EEE}
+.step-svg{width:56px;height:56px}
+.step-text{font-size:10px;color:#666;text-align:center;line-height:1.2;font-weight:600;width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ===== CANVAS AREA ===== */
+#canvas-area{flex:1;display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px;min-height:0}
+#canvas-wrapper{background:#fff;border-radius:12px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.06);flex:1;display:flex;justify-content:center;align-items:center;min-height:0;overflow:hidden}
+#draw-canvas{background:#fff;border-radius:8px;touch-action:none;display:block}
+
+/* ===== TOOL BAR ===== */
+#tools{background:#fff;border-radius:12px;padding:6px 8px;box-shadow:0 2px 8px rgba(0,0,0,.06);flex-shrink:0}
+#tools-row1{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.tool-btn{padding:6px 10px;border:2px solid #E0E0E0;border-radius:8px;background:#fff;cursor:pointer;font-size:13px;transition:all .15s;font-weight:600;color:#555;white-space:nowrap}
+.tool-btn:active{transform:scale(.92)}
+.tool-btn.active{border-color:#FF9800;background:#FFF3E0;color:#E65100}
+#color-palette{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#color-palette::-webkit-scrollbar{display:none}
+.color-btn{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #E0E0E0;cursor:pointer;transition:all .15s;flex-shrink:0}
+.color-btn:active{transform:scale(.88)}
+.color-btn.active{box-shadow:0 0 0 2.5px #FF9800;transform:scale(1.08)}
+#tools-row2{display:flex;align-items:center;gap:5px;justify-content:space-between}
+.size-btn{width:30px;height:30px;border-radius:50%;border:2px solid #E0E0E0;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.size-btn:active{transform:scale(.88)}
+.size-btn.active{border-color:#FF9800;background:#FFF3E0}
+.size-dot{border-radius:50%;background:#333}
+.action-btn{padding:6px 8px;border:2px solid #E0E0E0;border-radius:8px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;color:#556;transition:all .15s;flex-shrink:0}
+.action-btn:active{transform:scale(.92)}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>动物园简笔画教室</h1></header>
+<nav id="animal-selector"></nav>
+<!-- COMPACT TUTORIAL -->
+<section id="tutorial-section">
+<div id="tutorial-header">
+<span id="current-animal-name"></span>
+<button id="demo-btn">播放演示</button>
+</div>
+<div id="steps-row"></div>
+</section>
+<!-- CANVAS AREA -->
+<section id="canvas-area">
+<div id="canvas-wrapper">
+<canvas id="draw-canvas"></canvas>
+</div>
+<div id="tools">
+<div id="tools-row1">
+<button class="tool-btn active" id="brush-btn">画笔</button>
+<button class="tool-btn" id="eraser-btn">橡皮</button>
+<div id="color-palette"></div>
+</div>
+<div id="tools-row2">
+<div style="display:flex;align-items:center;gap:4px">
+<span style="font-size:12px;color:#888;font-weight:700">粗细</span>
+<button class="size-btn" data-size="3"><div class="size-dot" style="width:4px;height:4px"></div></button>
+<button class="size-btn active" data-size="7"><div class="size-dot" style="width:8px;height:8px"></div></button>
+<button class="size-btn" data-size="14"><div class="size-dot" style="width:14px;height:14px"></div></button>
+</div>
+<div style="display:flex;gap:5px">
+<button class="action-btn" id="undo-btn">撤销</button>
+<button class="action-btn" id="clear-btn">清空</button>
+<button class="action-btn" id="save-btn">保存</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- SAVE OVERLAY -->
+<div id="save-overlay">
+<img id="save-img" src="">
+<div class="tip">长按图片保存到手机</div>
+<button class="close-btn" id="save-close-btn">关闭</button>
+</div>
+<script>
+// ======== ANIMAL DATA ========
+var ANIMALS=[
+{id:'cat',name:'小猫',emoji:'\uD83D\uDC31',
+steps:['画圆圆脑袋','加尖尖耳朵','画亮亮眼睛','画鼻子嘴巴','画上胡须'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:115,r:45},
+{s:2,t:'polygon',points:'62,82 52,45 85,72'},
+{s:2,t:'polygon',points:'138,82 148,45 115,72'},
+{s:3,t:'circle',cx:83,cy:108,r:6,fill:1},
+{s:3,t:'circle',cx:117,cy:108,r:6,fill:1},
+{s:4,t:'polygon',points:'94,124 106,124 100,131',fill:1},
+{s:4,t:'path',d:'M 100 131 Q 90 141 82 134 M 100 131 Q 110 141 118 134'},
+{s:5,t:'line',x1:68,y1:122,x2:42,y2:118},
+{s:5,t:'line',x1:68,y1:130,x2:42,y2:132},
+{s:5,t:'line',x1:68,y1:138,x2:42,y2:148},
+{s:5,t:'line',x1:132,y1:122,x2:158,y2:118},
+{s:5,t:'line',x1:132,y1:130,x2:158,y2:132},
+{s:5,t:'line',x1:132,y1:138,x2:158,y2:148}
+]},
+{id:'dog',name:'小狗',emoji:'\uD83D\uDC36',
+steps:['画圆圆脑袋','加大耳朵','画上眼睛','画鼻子嘴巴','加小舌头'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:110,r:45},
+{s:2,t:'ellipse',cx:58,cy:108,rx:16,ry:30},
+{s:2,t:'ellipse',cx:142,cy:108,rx:16,ry:30},
+{s:3,t:'circle',cx:85,cy:100,r:5,fill:1},
+{s:3,t:'circle',cx:115,cy:100,r:5,fill:1},
+{s:4,t:'ellipse',cx:100,cy:120,rx:9,ry:6,fill:1},
+{s:4,t:'path',d:'M 100 126 L 100 140 Q 88 145 80 138 M 100 140 Q 112 145 120 138'},
+{s:5,t:'path',d:'M 92 140 Q 100 152 108 140 Z',fill:1}
+]},
+{id:'rabbit',name:'小兔',emoji:'\uD83D\uDC30',
+steps:['画圆圆脑袋','加长长耳朵','画圆圆眼睛','画鼻子嘴巴','画上胡须'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:120,r:40},
+{s:2,t:'ellipse',cx:82,cy:55,rx:11,ry:35},
+{s:2,t:'ellipse',cx:118,cy:55,rx:11,ry:35},
+{s:3,t:'circle',cx:85,cy:115,r:6,fill:1},
+{s:3,t:'circle',cx:115,cy:115,r:6,fill:1},
+{s:4,t:'polygon',points:'95,127 105,127 100,133',fill:1},
+{s:4,t:'path',d:'M 100 133 L 100 138 Q 93 142 89 138 M 100 138 Q 107 142 111 138'},
+{s:5,t:'line',x1:72,y1:125,x2:48,y2:122},
+{s:5,t:'line',x1:72,y1:132,x2:48,y2:134},
+{s:5,t:'line',x1:128,y1:125,x2:152,y2:122},
+{s:5,t:'line',x1:128,y1:132,x2:152,y2:134}
+]},
+{id:'fish',name:'小鱼',emoji:'\uD83D\uDC1F',
+steps:['画椭圆身体','加三角尾巴','画圆圆眼睛','加鱼鳍泡泡'],
+shapes:[
+{s:1,t:'ellipse',cx:85,cy:100,rx:50,ry:30},
+{s:2,t:'polygon',points:'135,100 162,78 162,122'},
+{s:3,t:'circle',cx:58,cy:92,r:6,fill:1},
+{s:4,t:'path',d:'M 70 72 Q 80 58 95 68'},
+{s:4,t:'path',d:'M 70 128 Q 80 142 95 132'},
+{s:4,t:'circle',cx:155,cy:55,r:5},
+{s:4,t:'circle',cx:168,cy:40,r:3},
+{s:4,t:'circle',cx:145,cy:38,r:4}
+]},
+{id:'bird',name:'小鸟',emoji:'\uD83D\uDC26',
+steps:['画圆圆身体','加圆圆脑袋','画尖尖嘴巴','加眼睛翅膀','画小脚丫'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:125,r:35},
+{s:2,t:'circle',cx:100,cy:78,r:22},
+{s:3,t:'polygon',points:'118,72 138,80 118,86',fill:1},
+{s:4,t:'circle',cx:107,cy:72,r:4,fill:1},
+{s:4,t:'path',d:'M 80 115 Q 65 130 80 145 Q 95 140 88 122'},
+{s:5,t:'line',x1:92,y1:158,x2:88,y2:178},
+{s:5,t:'line',x1:108,y1:158,x2:112,y2:178},
+{s:5,t:'line',x1:84,y1:178,x2:92,y2:178},
+{s:5,t:'line',x1:108,y1:178,x2:116,y2:178}
+]},
+{id:'elephant',name:'大象',emoji:'\uD83D\uDC18',
+steps:['画大大身体','加圆圆脑袋','画长长鼻子','加上大耳朵','画眼睛和腿'],
+shapes:[
+{s:1,t:'circle',cx:85,cy:115,r:38},
+{s:2,t:'circle',cx:130,cy:100,r:27},
+{s:3,t:'path',d:'M 148 112 Q 168 118 163 140 Q 158 158 148 153 Q 143 145 150 138'},
+{s:4,t:'ellipse',cx:115,cy:88,rx:20,ry:16},
+{s:5,t:'circle',cx:132,cy:92,r:4,fill:1},
+{s:5,t:'rect',x:58,y:140,w:12,h:28},
+{s:5,t:'rect',x:82,y:145,w:12,h:25}
+]},
+{id:'giraffe',name:'长颈鹿',emoji:'\uD83E\uDD92',
+steps:['画椭圆身体','加长长脖子','画脑袋犄角','加四条腿','画漂亮花纹'],
+shapes:[
+{s:1,t:'ellipse',cx:75,cy:130,rx:35,ry:20},
+{s:2,t:'polygon',points:'95,130 100,58 122,58 115,130'},
+{s:3,t:'circle',cx:110,cy:42,r:17},
+{s:3,t:'line',x1:103,y1:28,x2:100,y2:12},
+{s:3,t:'line',x1:118,y1:28,x2:121,y2:12},
+{s:3,t:'circle',cx:100,cy:10,r:3,fill:1},
+{s:3,t:'circle',cx:121,cy:10,r:3,fill:1},
+{s:4,t:'line',x1:55,y1:145,x2:52,y2:175},
+{s:4,t:'line',x1:72,y1:148,x2:75,y2:175},
+{s:4,t:'line',x1:92,y1:148,x2:88,y2:175},
+{s:4,t:'line',x1:108,y1:145,x2:112,y2:175},
+{s:5,t:'circle',cx:65,cy:125,r:5},
+{s:5,t:'circle',cx:82,cy:135,r:4},
+{s:5,t:'circle',cx:90,cy:122,r:4},
+{s:5,t:'circle',cx:70,cy:140,r:3},
+{s:5,t:'circle',cx:102,cy:95,r:4},
+{s:5,t:'circle',cx:108,cy:75,r:5}
+]},
+{id:'panda',name:'熊猫',emoji:'\uD83D\uDC3C',
+steps:['画圆圆脑袋','加两只耳朵','画黑黑眼圈','画亮亮眼睛','画鼻子嘴巴'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:110,r:45},
+{s:2,t:'circle',cx:62,cy:75,r:15},
+{s:2,t:'circle',cx:138,cy:75,r:15},
+{s:3,t:'ellipse',cx:82,cy:105,rx:11,ry:14},
+{s:3,t:'ellipse',cx:118,cy:105,rx:11,ry:14},
+{s:4,t:'circle',cx:82,cy:105,r:4,fill:1},
+{s:4,t:'circle',cx:118,cy:105,r:4,fill:1},
+{s:5,t:'ellipse',cx:100,cy:125,rx:6,ry:4,fill:1},
+{s:5,t:'path',d:'M 100 129 L 100 135 Q 90 140 85 135 M 100 135 Q 110 140 115 135'}
+]},
+{id:'lion',name:'狮子',emoji:'\uD83E\uDD81',
+steps:['画圆圆的脸','画威风鬃毛','画上眼睛','画鼻子嘴巴','画上胡须'],
+shapes:[
+{s:1,t:'circle',cx:100,cy:110,r:38},
+{s:2,t:'polygon',points:'152,110 137,120 145,136 127,137 126,155 110,147 100,162 90,147 74,155 73,137 55,136 63,120 48,110 63,100 55,84 73,83 74,65 90,73 100,58 110,73 126,65 127,83 145,84 137,100'},
+{s:3,t:'circle',cx:85,cy:105,r:5,fill:1},
+{s:3,t:'circle',cx:115,cy:105,r:5,fill:1},
+{s:4,t:'polygon',points:'94,120 106,120 100,128',fill:1},
+{s:4,t:'path',d:'M 100 128 Q 90 138 82 132 M 100 128 Q 110 138 118 132'},
+{s:5,t:'line',x1:72,y1:120,x2:50,y2:116},
+{s:5,t:'line',x1:72,y1:128,x2:50,y2:130},
+{s:5,t:'line',x1:72,y1:136,x2:50,y2:146},
+{s:5,t:'line',x1:128,y1:120,x2:150,y2:116},
+{s:5,t:'line',x1:128,y1:128,x2:150,y2:130},
+{s:5,t:'line',x1:128,y1:136,x2:150,y2:146}
+]},
+{id:'penguin',name:'企鹅',emoji:'\uD83D\uDC27',
+steps:['画椭圆身体','画白白肚皮','画上眼睛','加尖尖嘴巴','画脚和翅膀'],
+shapes:[
+{s:1,t:'ellipse',cx:100,cy:110,rx:35,ry:48},
+{s:2,t:'ellipse',cx:100,cy:120,rx:22,ry:35},
+{s:3,t:'circle',cx:90,cy:85,r:4,fill:1},
+{s:3,t:'circle',cx:110,cy:85,r:4,fill:1},
+{s:4,t:'polygon',points:'92,93 108,93 100,103',fill:1},
+{s:5,t:'polygon',points:'85,155 95,155 90,168',fill:1},
+{s:5,t:'polygon',points:'105,155 115,155 110,168',fill:1},
+{s:5,t:'path',d:'M 67 100 Q 55 120 67 140'},
+{s:5,t:'path',d:'M 133 100 Q 145 120 133 140'}
+]}
+];
+
+// ======== SVG RENDERING ========
+function renderStepSVG(animal,stepIndex){
+var PC='#C8C8C8',CC='#3A3A3A',PW=2.5,CW=3.5,PO=0.55,CO=1;
+var html='';
+animal.shapes.forEach(function(sh){
+if(sh.s>stepIndex)return;
+var isCur=sh.s===stepIndex;
+var col=isCur?CC:PC;
+var w=isCur?CW:PW;
+var op=isCur?CO:PO;
+var stk='stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="'+op+'"';
+var fil='fill="'+col+'" opacity="'+op+'"';
+switch(sh.t){
+case'circle':html+=sh.fill?'<circle cx="'+sh.cx+'" cy="'+sh.cy+'" r="'+sh.r+'" '+fil+'/>' :'<circle cx="'+sh.cx+'" cy="'+sh.cy+'" r="'+sh.r+'" '+stk+'/>';break;
+case'ellipse':html+=sh.fill?'<ellipse cx="'+sh.cx+'" cy="'+sh.cy+'" rx="'+sh.rx+'" ry="'+sh.ry+'" '+fil+'/>' :'<ellipse cx="'+sh.cx+'" cy="'+sh.cy+'" rx="'+sh.rx+'" ry="'+sh.ry+'" '+stk+'/>';break;
+case'line':html+='<line x1="'+sh.x1+'" y1="'+sh.y1+'" x2="'+sh.x2+'" y2="'+sh.y2+'" '+stk+'/>';break;
+case'path':html+=sh.fill?'<path d="'+sh.d+'" '+fil+'/>' :'<path d="'+sh.d+'" '+stk+'/>';break;
+case'polygon':html+=sh.fill?'<polygon points="'+sh.points+'" '+fil+'/>' :'<polygon points="'+sh.points+'" '+stk+'/>';break;
+case'rect':html+=sh.fill?'<rect x="'+sh.x+'" y="'+sh.y+'" width="'+sh.w+'" height="'+sh.h+'" '+fil+'/>' :'<rect x="'+sh.x+'" y="'+sh.y+'" width="'+sh.w+'" height="'+sh.h+'" '+stk+'/>';break;
+}
+});
+return '<svg viewBox="0 0 200 200" class="step-svg">'+html+'</svg>';
+}
+
+// ======== TUTORIAL LOGIC ========
+var currentAnimal=ANIMALS[0];
+var demoTimer=null;
+
+function renderAnimalSelector(){
+var sel=document.getElementById('animal-selector');
+sel.innerHTML='';
+ANIMALS.forEach(function(a){
+var btn=document.createElement('button');
+btn.className='animal-btn'+(a.id===currentAnimal.id?' active':'');
+btn.innerHTML='<span class="emoji">'+a.emoji+'</span><span class="name">'+a.name+'</span>';
+btn.onclick=function(){selectAnimal(a)};
+sel.appendChild(btn);
+});
+}
+
+function selectAnimal(animal){
+if(demoTimer){clearInterval(demoTimer);demoTimer=null;var db=document.getElementById('demo-btn');db.disabled=false;db.textContent='播放演示';}
+currentAnimal=animal;
+renderAnimalSelector();
+renderTutorial();
+}
+
+function renderTutorial(){
+document.getElementById('current-animal-name').innerHTML=currentAnimal.emoji+' '+currentAnimal.name;
+var container=document.getElementById('steps-row');
+container.innerHTML='';
+currentAnimal.steps.forEach(function(stepText,i){
+var stepNum=i+1;
+var card=document.createElement('div');
+card.className='step-card';
+card.id='step-card-'+stepNum;
+card.innerHTML='<div class="step-number">'+stepNum+'</div><div class="step-svg-wrapper">'+renderStepSVG(currentAnimal,stepNum)+'</div><div class="step-text">'+stepText+'</div>';
+container.appendChild(card);
+});
+}
+
+function playDemo(){
+var db=document.getElementById('demo-btn');
+if(demoTimer){clearInterval(demoTimer);demoTimer=null;db.textContent='播放演示';db.disabled=false;renderTutorial();return;}
+db.disabled=true;
+renderTutorial();
+var totalSteps=currentAnimal.steps.length;
+var currentStep=0;
+function nextStep(){
+currentStep++;
+if(currentStep>totalSteps){clearInterval(demoTimer);demoTimer=null;db.disabled=false;db.textContent='播放演示';return;}
+document.querySelectorAll('.step-card').forEach(function(c){c.classList.remove('highlight')});
+var card=document.getElementById('step-card-'+currentStep);
+if(card){card.classList.add('highlight');card.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})}
+}
+nextStep();
+demoTimer=setInterval(nextStep,1800);
+db.textContent='停止演示';
+db.disabled=false;
+}
+
+// ======== CANVAS DRAWING ========
+var canvas,ctx;
+var isDrawing=false;
+var currentTool='brush';
+var currentColor='#333333';
+var currentSize=7;
+var lastX=0,lastY=0;
+var history=[];
+var MAX_HISTORY=25;
+
+function initCanvas(){
+canvas=document.getElementById('draw-canvas');
+ctx=canvas.getContext('2d');
+// 延迟初始化，确保微信浏览器完成布局计算
+setTimeout(function(){
+resizeCanvas();
+saveState();
+},100);
+function getPos(clientX,clientY){
+var rect=canvas.getBoundingClientRect();
+return{x:clientX-rect.left,y:clientY-rect.top};
+}
+function touchHandler(handler){
+return function(e){
+e.preventDefault();
+e.stopPropagation();
+if(e.changedTouches&&e.changedTouches.length===0&&e.touches&&e.touches.length===0){handler(null);return}
+var t;
+if(e.touches&&e.touches.length>0){t=e.touches[0]}
+else if(e.changedTouches&&e.changedTouches.length>0){t=e.changedTouches[0]}
+else{t=e}
+handler(getPos(t.clientX,t.clientY));
+};
+}
+function down(p){if(p)startDraw(p.x,p.y)}
+function move(p){if(isDrawing&&p)drawTo(p.x,p.y)}
+function up(){stopDraw()}
+
+canvas.addEventListener('mousedown',touchHandler(down));
+canvas.addEventListener('mousemove',touchHandler(move));
+canvas.addEventListener('mouseup',touchHandler(up));
+canvas.addEventListener('mouseleave',touchHandler(up));
+canvas.addEventListener('touchstart',touchHandler(down),{passive:false});
+canvas.addEventListener('touchmove',touchHandler(move),{passive:false});
+canvas.addEventListener('touchend',touchHandler(up),{passive:false});
+canvas.addEventListener('touchcancel',touchHandler(up),{passive:false});
+}
+
+function resizeCanvas(){
+if(!canvas)return;
+var wrapper=document.getElementById('canvas-wrapper');
+var w=wrapper.clientWidth-8;
+var h=wrapper.clientHeight-8;
+if(w<10)w=300;
+if(h<10)h=300;
+var dpr=window.devicePixelRatio||1;
+var oldData=null;
+if(canvas.width>0){try{oldData=canvas.toDataURL()}catch(e){}}
+canvas.width=Math.round(w*dpr);
+canvas.height=Math.round(h*dpr);
+canvas.style.width=w+'px';
+canvas.style.height=h+'px';
+ctx.setTransform(1,0,0,1,0,0);
+ctx.scale(dpr,dpr);
+ctx.fillStyle='#fff';
+ctx.fillRect(0,0,w,h);
+if(oldData){
+var img=new Image();
+img.onload=function(){ctx.drawImage(img,0,0,w,h)};
+img.src=oldData;
+}
+}
+
+function startDraw(x,y){
+isDrawing=true;
+lastX=x;lastY=y;
+ctx.lineCap='round';ctx.lineJoin='round';
+ctx.lineWidth=currentSize;
+if(currentTool==='eraser'){ctx.globalCompositeOperation='source-over';ctx.strokeStyle='#ffffff';ctx.fillStyle='#ffffff'}
+else{ctx.globalCompositeOperation='source-over';ctx.strokeStyle=currentColor;ctx.fillStyle=currentColor}
+ctx.beginPath();
+ctx.arc(x,y,currentSize/2,0,Math.PI*2);
+ctx.fill();
+}
+
+function drawTo(x,y){
+if(!isDrawing)return;
+ctx.lineCap='round';ctx.lineJoin='round';
+ctx.lineWidth=currentSize;
+if(currentTool==='eraser'){ctx.globalCompositeOperation='source-over';ctx.strokeStyle='#ffffff'}
+else{ctx.globalCompositeOperation='source-over';ctx.strokeStyle=currentColor}
+ctx.beginPath();
+ctx.moveTo(lastX,lastY);
+ctx.lineTo(x,y);
+ctx.stroke();
+lastX=x;lastY=y;
+}
+
+function stopDraw(){if(isDrawing){isDrawing=false;saveState()}}
+
+function saveState(){
+try{
+if(history.length>=MAX_HISTORY)history.shift();
+var dpr=window.devicePixelRatio||1;
+var tmp=document.createElement('canvas');
+tmp.width=canvas.width/dpr;tmp.height=canvas.height/dpr;
+var tctx=tmp.getContext('2d');
+tctx.drawImage(canvas,0,0,tmp.width,tmp.height);
+history.push(tmp.toDataURL());
+}catch(e){}
+}
+
+function undo(){
+if(history.length>1){
+history.pop();
+var prev=history[history.length-1];
+var img=new Image();
+img.onload=function(){
+var dpr=window.devicePixelRatio||1;
+ctx.setTransform(1,0,0,1,0,0);
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.scale(dpr,dpr);
+var w=canvas.width/dpr,h=canvas.height/dpr;
+ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+ctx.drawImage(img,0,0,w,h);
+};
+img.src=prev;
+}
+}
+
+function clearCanvas(){
+var dpr=window.devicePixelRatio||1;
+ctx.setTransform(1,0,0,1,0,0);
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.scale(dpr,dpr);
+ctx.fillStyle='#fff';
+ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);
+saveState();
+}
+
+function saveCanvas(){
+var tmp=document.createElement('canvas');
+tmp.width=canvas.width;tmp.height=canvas.height;
+var tctx=tmp.getContext('2d');
+tctx.fillStyle='#fff';
+tctx.fillRect(0,0,tmp.width,tmp.height);
+tctx.drawImage(canvas,0,0);
+var dataUrl=tmp.toDataURL('image/png');
+var overlay=document.getElementById('save-overlay');
+var img=document.getElementById('save-img');
+img.src=dataUrl;
+overlay.classList.add('show');
+}
+
+// ======== TOOLS ========
+var COLORS=['#E74C3C','#E67E22','#F1C40F','#2ECC71','#3498DB','#9B59B6','#EC407A','#333333'];
+
+function initTools(){
+var palette=document.getElementById('color-palette');
+COLORS.forEach(function(c,i){
+var btn=document.createElement('button');
+btn.className='color-btn'+(i===COLORS.length-1?' active':'');
+btn.style.background=c;
+btn.onclick=function(){
+currentColor=c;
+document.querySelectorAll('.color-btn').forEach(function(b){b.classList.remove('active')});
+btn.classList.add('active');
+if(currentTool==='eraser'){
+currentTool='brush';
+document.getElementById('brush-btn').classList.add('active');
+document.getElementById('eraser-btn').classList.remove('active');
+}
+};
+palette.appendChild(btn);
+});
+document.getElementById('brush-btn').onclick=function(){
+currentTool='brush';
+this.classList.add('active');
+document.getElementById('eraser-btn').classList.remove('active');
+};
+document.getElementById('eraser-btn').onclick=function(){
+currentTool='eraser';
+this.classList.add('active');
+document.getElementById('brush-btn').classList.remove('active');
+};
+document.querySelectorAll('.size-btn').forEach(function(btn){
+btn.onclick=function(){
+currentSize=parseInt(btn.dataset.size);
+document.querySelectorAll('.size-btn').forEach(function(b){b.classList.remove('active')});
+btn.classList.add('active');
+};
+});
+document.getElementById('undo-btn').onclick=undo;
+document.getElementById('clear-btn').onclick=clearCanvas;
+document.getElementById('save-btn').onclick=saveCanvas;
+document.getElementById('demo-btn').onclick=playDemo;
+}
+
+// ======== PREVENT GESTURES ========
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+document.addEventListener('gesturechange',function(e){e.preventDefault()});
+document.addEventListener('dblclick',function(e){e.preventDefault()});
+// 只拦截canvas上的touchmove，不影响动物选择栏和教程步骤的滚动
+document.addEventListener('touchmove',function(e){
+if(e.target&&e.target.tagName==='CANVAS'){e.preventDefault()}
+},{passive:false});
+
+// 保存覆盖层关闭按钮
+document.getElementById('save-close-btn').addEventListener('click',function(){
+document.getElementById('save-overlay').classList.remove('show');
+});
+
+// ======== INIT ========
+function init(){
+renderAnimalSelector();
+renderTutorial();
+initCanvas();
+initTools();
+}
+// 延迟初始化，确保微信浏览器完成DOM渲染
+if(document.readyState==='complete'||document.readyState==='interactive'){
+setTimeout(init,50);
+}else{
+document.addEventListener('DOMContentLoaded',init);
+}
+// 窗口尺寸变化时重新调整canvas（微信地址栏显隐、横竖屏切换）
+var resizeTimer=null;
+window.addEventListener('resize',function(){
+if(resizeTimer)clearTimeout(resizeTimer);
+resizeTimer=setTimeout(function(){resizeCanvas()},200);
+});
+// 微信特定：页面可见性变化时重新调整
+window.addEventListener('pageshow',function(){
+setTimeout(function(){resizeCanvas()},100);
+});
+</script>
+</body>
+</html>
